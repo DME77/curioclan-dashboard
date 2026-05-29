@@ -1,0 +1,11 @@
+# Netlify config for a static, no-build site.
+# The site is a single index.html at the repo root.
+[build]
+  publish = "."
+  command = ""
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "SAMEORIGIN"
+    X-Content-Type-Options = "nosniff"

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CurioClan — Financial Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.js"></script>
+<style>
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; background:#f7f7f5; color:#1a1a17; line-height:1.45; }
+.wrap { max-width:1120px; margin:0 auto; padding:28px 22px 56px; }
+h1 { font-size:22px; margin:0 0 2px; font-weight:650; letter-spacing:-0.01em; }
+.sub { color:#6b6b63; font-size:13px; }
+.status { font-size:12px; margin-top:6px; padding:3px 9px; border-radius:20px; display:inline-block; background:#eef2f7; color:#475467; }
+.section-title { font-size:12px; text-transform:uppercase; letter-spacing:0.06em; color:#8a8a80; font-weight:650; margin:30px 0 12px; }
+.grid { display:grid; gap:14px; grid-template-columns:repeat(auto-fit, minmax(220px,1fr)); }
+.card { background:#fff; border:1px solid #e7e7e1; border-radius:12px; padding:16px 18px; box-shadow:0 1px 2px rgba(0,0,0,0.03); }
+.card .label { font-size:12.5px; color:#6b6b63; font-weight:550; }
+.card .value { font-size:26px; font-weight:680; margin:6px 0 2px; letter-spacing:-0.02em; }
+.card .desc { font-size:11.5px; color:#9a9a90; }
+.value.pos { color:#1a7f4b; } .value.neg { color:#c0392b; }
+.hero { grid-template-columns:repeat(auto-fit, minmax(240px,1fr)); }
+.hero .card { background:linear-gradient(180deg,#fff,#fcfcfa); }
+.charts { display:grid; gap:18px; grid-template-columns:1fr; }
+@media (min-width:760px){ .charts { grid-template-columns:1fr 1fr; } }
+.chart-card { background:#fff; border:1px solid #e7e7e1; border-radius:12px; padding:16px 18px; }
+.chart-card.full { grid-column:1 / -1; }
+.chart-card h3 { margin:0 0 12px; font-size:13.5px; font-weight:620; color:#3a3a33; }
+.chart-box { position:relative; height:270px; }
+.foot { margin-top:34px; font-size:11.5px; color:#a5a59a; }
+a.src { color:#6b6b63; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>CurioClan — Financial Dashboard</h1>
+    <div class="sub">Full metrics + graphical breakdown</div>
+    <div><span class="status" id="status">As of 29 May 2026 · reconciled master sheet</span></div>
+  </header>
+  <div id="content"></div>
+  <div class="foot">
+    Data reconciled from the CurioClan Master Finance sheet (Aug 2025 – May 2026). To update the figures, edit the <code>SNAPSHOT</code> block in <code>index.html</code> and redeploy.
+  </div>
+</div>
+
+<script>
+// ---------- Snapshot data (reconciled master sheet, 29 May 2026) ----------
+// To update: change the numbers below and redeploy.
+const SNAPSHOT = {
+  kpi: { totalRev:1016783, totalExp:1124214, net:-107431, profMonths:"2", bestMonth:497566, cashflow:-107431,
+    courses:"11", teachers:"5", teacherPay:319119, teacherPct:"31.4%", revPerCourse:92435,
+    students:"48", mktSpend:460000, mktPct:"45.2%", revPerStu:21183, cac:9583 },
+  pnl: [
+    {month:"Aug-25",revenue:0,expenses:169700,net:-169700,teacherPay:0,marketing:65000,other:104700,teacherPct:null,mktPct:null},
+    {month:"Sep-25",revenue:173600,expenses:188325,net:-14725,teacherPay:88000,marketing:65000,other:35325,teacherPct:50.7,mktPct:37.4},
+    {month:"Oct-25",revenue:106104,expenses:145013,net:-38909,teacherPay:54288,marketing:65000,other:25725,teacherPct:51.2,mktPct:61.3},
+    {month:"Nov-25",revenue:111801,expenses:135050,net:-23249,teacherPay:26400,marketing:65000,other:43650,teacherPct:23.6,mktPct:58.1},
+    {month:"Dec-25",revenue:0,expenses:145350,net:-145350,teacherPay:34500,marketing:65000,other:45850,teacherPct:null,mktPct:null},
+    {month:"Jan-26",revenue:127712,expenses:116709,net:11003,teacherPay:36864,marketing:45000,other:34845,teacherPct:28.9,mktPct:35.2},
+    {month:"Feb-26",revenue:497566,expenses:150017,net:347549,teacherPay:79067,marketing:45000,other:25950,teacherPct:15.9,mktPct:9.0},
+    {month:"Mar-26",revenue:0,expenses:25950,net:-25950,teacherPay:0,marketing:0,other:25950,teacherPct:null,mktPct:null},
+    {month:"Apr-26",revenue:0,expenses:45950,net:-45950,teacherPay:0,marketing:45000,other:950,teacherPct:null,mktPct:null},
+    {month:"May-26",revenue:0,expenses:2150,net:-2150,teacherPay:0,marketing:0,other:2150,teacherPct:null,mktPct:null}
+  ],
+  courses: [
+    {name:"Feb-26 Course 1",rev:221756},{name:"Sep-25 Cohort",rev:173600},{name:"Feb-26 Course 3",rev:160603},
+    {name:"Oct-25 Dubai Cohort",rev:106104},{name:"Feb-26 Course 2",rev:89641},{name:"Nov-25 Delhi Cohort",rev:72000},
+    {name:"Jan-26 Delhi Cohort",rev:67500},{name:"Jan-26 Dubai Cohort",rev:60212},{name:"Nov-25 Dubai Cohort",rev:39801},
+    {name:"Feb-26 Course 4",rev:21966},{name:"Feb-26 Misc (Suv)",rev:3600}
+  ],
+  geo: [ {geo:"Mixed",rev:497566},{geo:"Dubai",rev:311117},{geo:"Delhi",rev:139500},{geo:"India",rev:68600} ]
+};
+
+function fmtINR(v){
+  if (v==null) return "—";
+  const neg=v<0, a=Math.abs(Math.round(v));
+  let s=a.toString(), last3=s.slice(-3), rest=s.slice(0,-3);
+  if (rest) last3=","+last3;
+  rest=rest.replace(/\B(?=(\d{2})+(?!\d))/g,",");
+  let out="₹"+rest+last3;
+  return neg?"("+out+")":out;
+}
+function card(label,value,desc,cls){ return `<div class="card"><div class="label">${label}</div><div class="value ${cls||""}">${value}</div><div class="desc">${desc||""}</div></div>`; }
+
+const GREEN="#1a7f4b", CORAL="#e07a5f", RED="#c0392b", NAVY="#1f3864", BLUE="#2b6cb0", AMBER="#d9a441", TEAL="#3a8a8a";
+const PIE=[NAVY,TEAL,AMBER,CORAL,"#8e6fb0","#6b8e23"];
+
+function renderData(d){
+  const root=document.getElementById("content");
+  const k=d.kpi, pct=v=>(v==null||v==="")?"—":(String(v).includes("%")?v:v+"%");
+  let html="";
+  html += `<div class="section-title">Financials (cumulative)</div><div class="grid hero">`;
+  html += card("Total revenue",fmtINR(k.totalRev),"Sum of all enrollments");
+  html += card("Total expenses",fmtINR(k.totalExp),"Sum of all expense rows");
+  html += card("Net profit / (loss)",fmtINR(k.net),"Revenue minus expenses",(k.net<0?"neg":"pos"));
+  html += card("Cumulative cashflow",fmtINR(k.cashflow),"Gauge of runway need",(k.cashflow<0?"neg":"pos"));
+  html += `</div><div class="grid" style="margin-top:14px">`;
+  html += card("Best month revenue",fmtINR(k.bestMonth),"Benchmark (Feb-26)");
+  html += card("Profitable months",k.profMonths??"—","Months where net > 0");
+  html += `</div>`;
+  html += `<div class="section-title">Supply side · teachers + courses</div><div class="grid">`;
+  html += card("Courses launched",k.courses??"—","Rows in Courses tab");
+  html += card("Active teachers",k.teachers??"—","Status = Active");
+  html += card("Total teacher payments",fmtINR(k.teacherPay),"All Teacher Pay expenses");
+  html += card("Teacher cost % of revenue",pct(k.teacherPct),"Healthy 20–35%");
+  html += card("Avg revenue / course",fmtINR(k.revPerCourse),"Revenue ÷ courses");
+  html += `</div>`;
+  html += `<div class="section-title">Demand side · students + marketing</div><div class="grid">`;
+  html += card("Total students",k.students??"—","Incl. course-level rows");
+  html += card("Total marketing spend",fmtINR(k.mktSpend),"Marketing category only");
+  html += card("Marketing % of revenue",pct(k.mktPct),"Spend per rupee earned");
+  html += card("Avg revenue / student",fmtINR(k.revPerStu),"ARPU");
+  html += card("Blended CAC",fmtINR(k.cac),"CAC < ARPU = healthy");
+  html += `</div>`;
+  html += `<div class="section-title">Graphical breakdown</div><div class="charts">
+    <div class="chart-card"><h3>Revenue vs. Expenses by month</h3><div class="chart-box"><canvas id="cBar"></canvas></div></div>
+    <div class="chart-card"><h3>Monthly net profit / (loss)</h3><div class="chart-box"><canvas id="cNet"></canvas></div></div>
+    <div class="chart-card"><h3>Cumulative cashflow</h3><div class="chart-box"><canvas id="cLine"></canvas></div></div>
+    <div class="chart-card"><h3>Expense composition by month</h3><div class="chart-box"><canvas id="cStack"></canvas></div></div>
+    <div class="chart-card"><h3>Teacher % &amp; Marketing % of revenue</h3><div class="chart-box"><canvas id="cPct"></canvas></div></div>
+    <div class="chart-card"><h3>Revenue by geography</h3><div class="chart-box"><canvas id="cGeo"></canvas></div></div>
+    <div class="chart-card full"><h3>Revenue by course / cohort</h3><div class="chart-box" style="height:320px"><canvas id="cCourse"></canvas></div></div>
+  </div>`;
+  root.innerHTML=html;
+
+  if (!window.Chart) return;
+  const mk=(id,cfg)=>{ const el=document.getElementById(id); if(el) new Chart(el,cfg); };
+  const labels=d.pnl.map(r=>r.month);
+  const revArr=d.pnl.map(r=>r.revenue), expArr=d.pnl.map(r=>r.expenses), netArr=d.pnl.map(r=>r.net);
+  let run=0; const cum=d.pnl.map(r=>(run+=r.net));
+  const inr=c=>c.dataset.label+": "+fmtINR(c.raw);
+  const yk={ ticks:{ callback:v=>"₹"+(v/1000)+"k", font:{size:10} } };
+  const xf={ ticks:{ font:{size:10} } };
+
+  mk("cBar",{ type:"bar", data:{ labels, datasets:[
+    {label:"Revenue",data:revArr,backgroundColor:GREEN},{label:"Expenses",data:expArr,backgroundColor:CORAL}]},
+    options:{ responsive:true,maintainAspectRatio:false, plugins:{legend:{labels:{boxWidth:12,font:{size:11}}},tooltip:{callbacks:{label:inr}}}, scales:{y:yk,x:xf} } });
+  mk("cNet",{ type:"bar", data:{ labels, datasets:[{label:"Net",data:netArr,backgroundColor:netArr.map(v=>v>=0?GREEN:RED)}]},
+    options:{ responsive:true,maintainAspectRatio:false, plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>fmtINR(c.raw)}}}, scales:{y:yk,x:xf} } });
+  mk("cLine",{ type:"line", data:{ labels, datasets:[{label:"Cumulative cashflow",data:cum,borderColor:BLUE,backgroundColor:"rgba(43,108,176,0.12)",fill:true,tension:0.25,pointRadius:3}]},
+    options:{ responsive:true,maintainAspectRatio:false, plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>fmtINR(c.raw)}}}, scales:{y:yk,x:xf} } });
+  mk("cStack",{ type:"bar", data:{ labels, datasets:[
+    {label:"Teacher Pay",data:d.pnl.map(r=>r.teacherPay),backgroundColor:NAVY},
+    {label:"Marketing",data:d.pnl.map(r=>r.marketing),backgroundColor:AMBER},
+    {label:"Other",data:d.pnl.map(r=>r.other),backgroundColor:"#b0aea7"}]},
+    options:{ responsive:true,maintainAspectRatio:false, plugins:{legend:{labels:{boxWidth:12,font:{size:11}}},tooltip:{callbacks:{label:inr}}}, scales:{x:{stacked:true,...xf},y:{stacked:true,...yk}} } });
+  mk("cPct",{ type:"line", data:{ labels, datasets:[
+    {label:"Teacher % of rev",data:d.pnl.map(r=>r.teacherPct),borderColor:NAVY,backgroundColor:NAVY,spanGaps:true,tension:0.25,pointRadius:3},
+    {label:"Marketing % of rev",data:d.pnl.map(r=>r.mktPct),borderColor:AMBER,backgroundColor:AMBER,spanGaps:true,tension:0.25,pointRadius:3}]},
+    options:{ responsive:true,maintainAspectRatio:false, plugins:{legend:{labels:{boxWidth:12,font:{size:11}}},tooltip:{callbacks:{label:c=>c.dataset.label+": "+(c.raw==null?"—":c.raw+"%")}}}, scales:{y:{ticks:{callback:v=>v+"%",font:{size:10}}},x:xf} } });
+  mk("cGeo",{ type:"doughnut", data:{ labels:d.geo.map(r=>r.geo), datasets:[{data:d.geo.map(r=>r.rev),backgroundColor:PIE,borderColor:"#fff",borderWidth:2}]},
+    options:{ responsive:true,maintainAspectRatio:false,cutout:"55%", plugins:{legend:{position:"right",labels:{boxWidth:12,font:{size:11}}},tooltip:{callbacks:{label:c=>c.label+": "+fmtINR(c.raw)}}} } });
+  mk("cCourse",{ type:"bar", data:{ labels:d.courses.map(r=>r.name), datasets:[{label:"Revenue",data:d.courses.map(r=>r.rev),backgroundColor:NAVY}]},
+    options:{ indexAxis:"y",responsive:true,maintainAspectRatio:false, plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>fmtINR(c.raw)}}}, scales:{x:{ticks:{callback:v=>"₹"+(v/1000)+"k",font:{size:10}}},y:{ticks:{font:{size:9.5}}}} } });
+}
+
+renderData(SNAPSHOT);
+</script>
+</body>
+</html>
